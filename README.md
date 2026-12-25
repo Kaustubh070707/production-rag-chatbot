@@ -18,7 +18,7 @@ Try in Swagger: open `/docs` → `POST /ask`
 }
 ```
 
-Real response from the live service after the CC corpus swap (warm, no edits — chunks truncated to 300 characters by the API at `app/main.py:58`, scores hybrid normalized where 1.0 is the per-query rescaled top):
+Real response from the live service after the CC corpus swap (warm, no edits — chunks truncated to 300 characters by the API at `app/main.py:93`, scores hybrid normalized where 1.0 is the per-query rescaled top):
 
 ```json
 {
@@ -41,7 +41,7 @@ Real response from the live service after the CC corpus swap (warm, no edits —
 }
 ```
 
-Chunks above are truncated to 300 characters by the API (`chunk[:300]` in `app/main.py:58`); the full chunk is longer. Scores are normalized per-query, so `1.0` is the best for that query — raw dense/BM25 scores are the refusal signal. See “How refusal works” below.
+Chunks above are truncated to 300 characters by the API (`chunk[:300]` in `app/main.py:93`); the full chunk is longer. Scores are normalized per-query, so `1.0` is the best for that query — raw dense/BM25 scores are the refusal signal. See “How refusal works” below.
 
 Unanswerable questions return `Not found in your documents.` with empty citations and no LLM call — tested as **refused 10/10 unanswerable test questions on the tuning set**, not “no hallucinations” in general. Open the frontend at `/` or use `/docs`.
 
@@ -90,7 +90,7 @@ curl https://production-rag-chatbot-production.up.railway.app/health
 
 ## How refusal works
 
-Two gates, in order: raw dense best `<0.2` or raw BM25 best `<1.0` → refuse immediately (cheap, absolute, saves LLM cost). Survivors are rescaled per-query and must pass normalized hybrid `>=0.85`. Per-query rescaling makes ranking fair but erases absolute strength — the raw gate keeps the no-match signal.
+Two gates, in order: raw dense best `<0.25` or raw BM25 best `<0.3` (`RAW_DENSE_FLOOR` / `RAW_BM25_FLOOR` in `app/main.py`) → refuse immediately (cheap, absolute, saves LLM cost). Survivors are rescaled per-query and must pass normalized hybrid `>=0.85`. Per-query rescaling makes ranking fair but erases absolute strength — the raw gate keeps the no-match signal.
 
 ## Run it
 
